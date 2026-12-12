@@ -6,10 +6,20 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// STATIC_SITE=1 renders the landing to plain HTML in dist/client (no server needed),
+// for Railway Websites. Without it the build is the usual one (Nitro server in .output).
+const staticSite = process.env.STATIC_SITE === "1";
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    ...(staticSite && { prerender: { enabled: true, crawlLinks: true } }),
   },
+  ...(staticSite && {
+    nitro: false,
+    // The prerender step boots a local preview server; IPv4 works on every build host.
+    vite: { preview: { host: "127.0.0.1" } },
+  }),
 });
